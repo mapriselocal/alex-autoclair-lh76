@@ -35,7 +35,11 @@ try {
       const missing = await page.locator('img').evaluateAll(nodes =>
         nodes.filter(n => n.getBoundingClientRect().width > 0 && !n.naturalWidth).map(n => n.src));
       assert.deepEqual(missing, [], `Missing image: ${path}`);
+      // Allow decoded images to be painted before capturing a full-page screenshot.
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await page.waitForTimeout(500);
       const label = index ? path.replaceAll('/', '') : 'accueil';
+      if (!index) await page.screenshot({path: `/tmp/review-${viewport.width}-accueil-viewport.png`,animations:'disabled'});
       await page.screenshot({path: `/tmp/review-${viewport.width}-${label}.png`,fullPage:true,animations:'disabled'});
       const layout = await page.evaluate(() => ({
         viewport: window.innerWidth, content: document.documentElement.scrollWidth
