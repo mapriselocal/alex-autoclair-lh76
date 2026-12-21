@@ -40,6 +40,17 @@ try {
       const layout = await page.evaluate(() => ({
         viewport: window.innerWidth, content: document.documentElement.scrollWidth
       }));
+      assert.ok(layout.content <= layout.viewport, `Horizontal overflow on ${path}: ${layout.content} > ${layout.viewport}`);
+      assert.equal(await page.locator('h1').count(), 1, `H1 count: ${path}`);
+      assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), 'https://alexautoclair76.fr' + path);
+      const schemas = await page.locator('script[type="application/ld+json"]').allTextContents();
+      assert.ok(schemas.length > 0);
+      for (const schema of schemas) JSON.parse(schema);
+      if (index <= 2) {
+        const text = await page.locator('main').innerText();
+        for (const town of ['Montivilliers', 'Harfleur', 'Sainte-Adresse']) assert.ok(text.includes(town), `Missing town ${town} on ${path}`);
+        assert.ok(text.includes('PDF'), `Missing PDF report on ${path}`);
+      }
       console.log('PASS', viewport.width, path, title, 'layout:', JSON.stringify(layout));
       if (!index) {
         for (const lang of ['en', 'ru', 'fr']) {
